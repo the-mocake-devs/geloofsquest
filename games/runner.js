@@ -581,27 +581,6 @@ function drawSky() {
   c.fillStyle = haze;
   c.fillRect(0, HORIZON - 10, W, 75);
 }
-    
-    const total = skyline.length * 48;
-    [[.012, "rgba(21,60,107,.28)", HORIZON + 12, false], [.03, "rgba(13,41,75,.55)", HORIZON + 8, true]].forEach(([f, col, base, lit]) => {
-      const off = (S.dist * f) % total;
-      c.fillStyle = col;
-      for (let rep = -1; rep <= 1; rep++) for (const b of skyline) {
-        const x = b.x - off + rep * total;
-        if (x > W + 60 || x + b.w < -60) continue;
-        c.fillRect(x, base - b.h, b.w, b.h + 10);
-        if (lit && b.lit) {
-          c.fillStyle = "rgba(255,226,140,.22)";
-          for (let wy = base - b.h + 8; wy < base - 6; wy += 12)
-            for (let wx = x + 6; wx < x + b.w - 4; wx += 11) c.fillRect(wx, wy, 4, 5);
-          c.fillStyle = col;
-        }
-      }
-    });
-    const hz = c.createLinearGradient(0, HORIZON - 22, 0, HORIZON + 55);
-    hz.addColorStop(0, "rgba(255,255,255,.7)"); hz.addColorStop(1, "rgba(255,255,255,0)");
-    c.fillStyle = hz; c.fillRect(0, HORIZON - 22, W, 78);
-  }
 
 function drawTrack() {
   const gg = c.createLinearGradient(0, HORIZON, 0, H);

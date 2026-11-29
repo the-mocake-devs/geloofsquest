@@ -795,27 +795,6 @@ function drawTrack() {
   c.fillStyle = roadGlow;
   c.fillRect(0, HORIZON, W, H - HORIZON);
 }
-    for (const coord of [-1.5, -.5, .5, 1.5]) {
-      const grad = c.createLinearGradient(0, PY(zF), 0, PY(zN));
-      grad.addColorStop(0, "rgba(120,145,170,.25)"); grad.addColorStop(1, "rgba(70,95,125,.75)");
-      c.strokeStyle = grad; c.lineWidth = 3;
-      c.beginPath(); c.moveTo(PX(coord, zF), PY(zF)); c.lineTo(PX(coord, zN), PY(zN)); c.stroke();
-      c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 1;
-      c.beginPath(); c.moveTo(PX(coord, zF) - 1, PY(zF)); c.lineTo(PX(coord, zN) - 1, PY(zN)); c.stroke();
-      if (Math.abs(coord) === 1.5) {
-        c.strokeStyle = "rgba(244,197,66,.65)"; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(PX(coord, zF), PY(zF)); c.lineTo(PX(coord, zN), PY(zN)); c.stroke();
-      }
-    }
-    
-    const vm = Math.min(1, Math.max(0, Math.min(S.t * 1.8, 105) / 105));
-    if (!reduce && vm > .08) for (let i = 0; i < 12; i++) {
-      const seed = i * 977 + Math.floor(S.dist / 38) * 131;
-      const x = seed % W, y = HORIZON + (seed * 7) % (H - HORIZON);
-      c.strokeStyle = `rgba(255,255,255,${.05 + vm * .16})`; c.lineWidth = 1 + vm;
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 26 + vm * 55); c.stroke();
-    }
-  }
 
   function drawObstacle(o) {
     const s = K(o.z), x = PX(o.coord, o.z), y = PY(o.z);

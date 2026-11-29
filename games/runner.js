@@ -133,10 +133,41 @@
 
   
   let skyline = [], clouds = [];
-  function makeScenery() {
-    skyline = Array.from({ length: 42 }, (_, i) => ({ x: i * 48, w: rand(28, 54), h: rand(24, 105), lit: Math.random() < .55 }));
-    clouds = Array.from({ length: 7 }, () => ({ x: rand(0, W + 300), y: rand(18, HORIZON - 12), s: rand(.6, 1.5), a: rand(.14, .4) }));
-  }
+let skyline = [], clouds = [], cityBlocks = [], streetProps = [];
+
+function makeScenery() {
+  skyline = Array.from({ length: 42 }, (_, i) => ({
+    x: i * 48,
+    w: rand(28, 54),
+    h: rand(24, 105),
+    lit: Math.random() < .55
+  }));
+
+  clouds = Array.from({ length: 7 }, () => ({
+    x: rand(0, W + 300),
+    y: rand(18, HORIZON - 12),
+    s: rand(.6, 1.5),
+    a: rand(.14, .4)
+  }));
+
+  cityBlocks = Array.from({ length: 22 }, (_, i) => ({
+    x: i * 82 - 40,
+    w: rand(48, 76),
+    h: rand(62, 170),
+    depth: rand(10, 24),
+    tone: Math.floor(rand(0, 4)),
+    roof: Math.floor(rand(0, 3)),
+    windows: Array.from({ length: 12 }, () => Math.random() < .68)
+  }));
+
+  streetProps = Array.from({ length: 16 }, (_, i) => ({
+    x: i * 126 - 40,
+    side: i % 2 ? 1 : -1,
+    type: i % 3 ? "lamp" : "tree",
+    phase: rand(0, Math.PI * 2),
+    height: rand(48, 76)
+  }));
+}
 
   const ov = html => { const o = $("#rn-ov"); o.style.display = html ? "flex" : "none"; if (html) o.innerHTML = `<div>${html}</div>`; };
   function menu() {
@@ -390,23 +421,167 @@
     lines.push(cur); return lines;
   }
 
-  function drawSky() {
-    const g = c.createLinearGradient(0, 0, 0, HORIZON + 70);
-    g.addColorStop(0, "#0c2548"); g.addColorStop(.55, "#3c7cb7"); g.addColorStop(1, "#eaf3fb");
-    c.fillStyle = g; c.fillRect(0, 0, W, HORIZON + 70);
+function drawSky() {
+  const g = c.createLinearGradient(0, 0, 0, HORIZON + 70);
+  g.addColorStop(0, "#102b4d");
+  g.addColorStop(.55, "#5792c4");
+  g.addColorStop(1, "#eaf3fb");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, HORIZON + 70);
 
-    const sun = c.createRadialGradient(W * .74, HORIZON * .42, 2, W * .74, HORIZON * .42, 120);
-    sun.addColorStop(0, "rgba(255,247,205,.95)"); sun.addColorStop(.18, "rgba(255,230,150,.5)"); sun.addColorStop(1, "rgba(255,230,150,0)");
-    c.fillStyle = sun; c.fillRect(0, 0, W, HORIZON + 70);
+  const sun = c.createRadialGradient(W * .74, HORIZON * .42, 2, W * .74, HORIZON * .42, 120);
+  sun.addColorStop(0, "rgba(255,247,205,.95)");
+  sun.addColorStop(.18, "rgba(255,230,150,.5)");
+  sun.addColorStop(1, "rgba(255,230,150,0)");
+  c.fillStyle = sun;
+  c.fillRect(0, 0, W, HORIZON + 70);
 
-    for (const cl of clouds) {
-      const span = W + 320;
-      const x = ((cl.x - S.dist * .012) % span + span) % span - 160;
-      c.fillStyle = `rgba(255,255,255,${cl.a})`;
-      c.beginPath(); c.ellipse(x, cl.y, 42 * cl.s, 12 * cl.s, 0, 0, 7);
-      c.ellipse(x + 24 * cl.s, cl.y + 3 * cl.s, 28 * cl.s, 9 * cl.s, 0, 0, 7);
-      c.ellipse(x - 22 * cl.s, cl.y + 4 * cl.s, 26 * cl.s, 8 * cl.s, 0, 0, 7); c.fill();
+  for (const cl of clouds) {
+    const span = W + 320;
+    const x = ((cl.x - S.dist * .012) % span + span) % span - 160;
+
+    c.fillStyle = `rgba(255,255,255,${cl.a})`;
+    c.beginPath();
+    c.ellipse(x, cl.y, 42 * cl.s, 12 * cl.s, 0, 0, Math.PI * 2);
+    c.ellipse(x + 24 * cl.s, cl.y + 3 * cl.s, 28 * cl.s, 9 * cl.s, 0, 0, Math.PI * 2);
+    c.ellipse(x - 22 * cl.s, cl.y + 4 * cl.s, 26 * cl.s, 8 * cl.s, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  const total = skyline.length * 48;
+  const palettes = [
+    { speed: .012, color: "rgba(21,60,107,.28)", base: HORIZON + 12, lit: false },
+    { speed: .03, color: "rgba(13,41,75,.55)", base: HORIZON + 8, lit: true }
+  ];
+
+  for (const layer of palettes) {
+    const off = (S.dist * layer.speed) % total;
+    c.fillStyle = layer.color;
+
+    for (let rep = -1; rep <= 1; rep++) {
+      for (const b of skyline) {
+        const x = b.x - off + rep * total;
+        if (x > W + 60 || x + b.w < -60) continue;
+
+        c.fillRect(x, layer.base - b.h, b.w, b.h + 10);
+
+        if (layer.lit && b.lit) {
+          c.fillStyle = "rgba(255,226,140,.22)";
+
+          for (let wy = layer.base - b.h + 8; wy < layer.base - 6; wy += 12) {
+            for (let wx = x + 6; wx < x + b.w - 4; wx += 11) {
+              c.fillRect(wx, wy, 4, 5);
+            }
+          }
+
+          c.fillStyle = layer.color;
+        }
+      }
     }
+  }
+
+  const hz = c.createLinearGradient(0, HORIZON - 22, 0, HORIZON + 55);
+  hz.addColorStop(0, "rgba(255,255,255,.7)");
+  hz.addColorStop(1, "rgba(255,255,255,0)");
+  c.fillStyle = hz;
+  c.fillRect(0, HORIZON - 22, W, 78);
+
+  const cityPalette = [
+    ["#37658d", "#244a70", "#173653"],
+    ["#547d9d", "#345d7e", "#24445f"],
+    ["#456f91", "#2c5273", "#1b3d5c"],
+    ["#6b8da8", "#466a88", "#294d6b"]
+  ];
+
+  const cityTotal = cityBlocks.length * 82;
+  const cityOffset = (S.dist * .055) % cityTotal;
+
+  for (let rep = -1; rep <= 1; rep++) {
+    for (const b of cityBlocks) {
+      const x = b.x - cityOffset + rep * cityTotal;
+      if (x > W + 100 || x + b.w < -100) continue;
+
+      const base = HORIZON + 24;
+      const top = base - b.h;
+      const depth = b.depth;
+      const palette = cityPalette[b.tone];
+
+      c.fillStyle = "rgba(10,30,55,.16)";
+      c.beginPath();
+      c.ellipse(x + b.w * .5, base + 3, b.w * .8, 7, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = palette[2];
+      c.beginPath();
+      c.moveTo(x + b.w, top);
+      c.lineTo(x + b.w + depth, top - depth * .45);
+      c.lineTo(x + b.w + depth, base - depth * .45);
+      c.lineTo(x + b.w, base);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = palette[1];
+      c.beginPath();
+      c.moveTo(x, top);
+      c.lineTo(x + depth, top - depth * .45);
+      c.lineTo(x + b.w + depth, top - depth * .45);
+      c.lineTo(x + b.w, top);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = palette[0];
+      c.fillRect(x, top, b.w, b.h);
+
+      c.fillStyle = "rgba(255,255,255,.13)";
+      c.fillRect(x + 3, top + 3, 3, b.h - 6);
+
+      c.fillStyle = "rgba(10,30,55,.2)";
+      c.fillRect(x + b.w - 5, top + 2, 5, b.h - 2);
+
+      if (b.roof === 1) {
+        c.fillStyle = "#183b5a";
+        c.fillRect(x + b.w * .25, top - 8, b.w * .5, 8);
+      } else if (b.roof === 2) {
+        c.fillStyle = "#d5e5f1";
+        c.fillRect(x + b.w * .35, top - 13, b.w * .3, 13);
+        c.fillStyle = "#244b6c";
+        c.fillRect(x + b.w * .42, top - 19, b.w * .16, 6);
+      }
+
+      const columns = 3;
+      const rows = 4;
+      const windowW = 5;
+      const windowH = 7;
+      const gapX = (b.w - 16) / columns;
+      const gapY = Math.max(12, (b.h - 18) / rows);
+
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < columns; col++) {
+          const index = row * columns + col;
+          if (!b.windows[index]) continue;
+
+          const wx = x + 8 + col * gapX;
+          const wy = top + 12 + row * gapY;
+
+          c.fillStyle = "rgba(255,225,145,.78)";
+          c.fillRect(wx, wy, windowW, windowH);
+
+          c.fillStyle = "rgba(255,255,255,.35)";
+          c.fillRect(wx + 1, wy + 1, 1, windowH - 2);
+        }
+      }
+
+      c.fillStyle = "rgba(255,255,255,.16)";
+      c.fillRect(x, top, b.w, 2);
+    }
+  }
+
+  const haze = c.createLinearGradient(0, HORIZON - 10, 0, HORIZON + 65);
+  haze.addColorStop(0, "rgba(225,240,252,0)");
+  haze.addColorStop(1, "rgba(225,240,252,.65)");
+  c.fillStyle = haze;
+  c.fillRect(0, HORIZON - 10, W, 75);
+}
     
     const total = skyline.length * 48;
     [[.012, "rgba(21,60,107,.28)", HORIZON + 12, false], [.03, "rgba(13,41,75,.55)", HORIZON + 8, true]].forEach(([f, col, base, lit]) => {
@@ -429,26 +604,219 @@
     c.fillStyle = hz; c.fillRect(0, HORIZON - 22, W, 78);
   }
 
-  function drawTrack() {
-    const gg = c.createLinearGradient(0, HORIZON, 0, H);
-    gg.addColorStop(0, "#dce9f4"); gg.addColorStop(.3, "#f0f6fb"); gg.addColorStop(1, "#d3e0ed");
-    c.fillStyle = gg; c.fillRect(0, HORIZON, W, H - HORIZON);
+function drawTrack() {
+  const gg = c.createLinearGradient(0, HORIZON, 0, H);
+  gg.addColorStop(0, "#dce9f4");
+  gg.addColorStop(.3, "#f0f6fb");
+  gg.addColorStop(1, "#d3e0ed");
+  c.fillStyle = gg;
+  c.fillRect(0, HORIZON, W, H - HORIZON);
 
-    const zF = 900, zN = -80;
-    c.fillStyle = "#ccd9e7"; c.beginPath();
-    c.moveTo(PX(-1.55, zF), PY(zF)); c.lineTo(PX(1.55, zF), PY(zF));
-    c.lineTo(PX(1.72, zN), PY(zN)); c.lineTo(PX(-1.72, zN), PY(zN)); c.closePath(); c.fill();
+  const zF = 900;
+  const zN = -80;
 
-    
-    const sp = 84, off = -(S.dist % sp);
-    for (let z = -84 + off; z < zF; z += sp) {
-      const y = PY(z), th = Math.max(1.5, 9 * K(z));
-      c.fillStyle = "rgba(105,132,162,.42)"; c.beginPath();
-      c.moveTo(PX(-1.48, z), y - th / 2); c.lineTo(PX(1.48, z), y - th / 2);
-      c.lineTo(PX(1.48, z), y + th / 2); c.lineTo(PX(-1.48, z), y + th / 2); c.closePath(); c.fill();
-      c.fillStyle = "rgba(255,255,255,.35)";
-      c.fillRect(PX(-1.48, z), y - th / 2, PX(1.48, z) - PX(-1.48, z), Math.max(.7, 1.6 * K(z)));
+  c.fillStyle = "#ccd9e7";
+  c.beginPath();
+  c.moveTo(PX(-1.55, zF), PY(zF));
+  c.lineTo(PX(1.55, zF), PY(zF));
+  c.lineTo(PX(1.72, zN), PY(zN));
+  c.lineTo(PX(-1.72, zN), PY(zN));
+  c.closePath();
+  c.fill();
+
+  const sidewalk = c.createLinearGradient(0, PY(zF), 0, PY(zN));
+  sidewalk.addColorStop(0, "#dce6ef");
+  sidewalk.addColorStop(1, "#aabdd0");
+
+  c.fillStyle = sidewalk;
+  c.beginPath();
+  c.moveTo(PX(-1.72, zF), PY(zF));
+  c.lineTo(PX(-1.55, zF), PY(zF));
+  c.lineTo(PX(-1.72, zN), PY(zN));
+  c.lineTo(PX(-1.9, zN), PY(zN));
+  c.closePath();
+  c.fill();
+
+  c.beginPath();
+  c.moveTo(PX(1.55, zF), PY(zF));
+  c.lineTo(PX(1.72, zF), PY(zF));
+  c.lineTo(PX(1.9, zN), PY(zN));
+  c.lineTo(PX(1.72, zN), PY(zN));
+  c.closePath();
+  c.fill();
+
+  const sp = 84;
+  const off = -(S.dist % sp);
+
+  for (let z = -84 + off; z < zF; z += sp) {
+    const y = PY(z);
+    const th = Math.max(1.5, 9 * K(z));
+
+    c.fillStyle = "rgba(105,132,162,.42)";
+    c.beginPath();
+    c.moveTo(PX(-1.48, z), y - th / 2);
+    c.lineTo(PX(1.48, z), y - th / 2);
+    c.lineTo(PX(1.48, z), y + th / 2);
+    c.lineTo(PX(-1.48, z), y + th / 2);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = "rgba(255,255,255,.35)";
+    c.fillRect(
+      PX(-1.48, z),
+      y - th / 2,
+      PX(1.48, z) - PX(-1.48, z),
+      Math.max(.7, 1.6 * K(z))
+    );
+  }
+
+  for (const coord of [-1.5, -.5, .5, 1.5]) {
+    const grad = c.createLinearGradient(0, PY(zF), 0, PY(zN));
+    grad.addColorStop(0, "rgba(120,145,170,.25)");
+    grad.addColorStop(1, "rgba(70,95,125,.75)");
+
+    c.strokeStyle = grad;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(PX(coord, zF), PY(zF));
+    c.lineTo(PX(coord, zN), PY(zN));
+    c.stroke();
+
+    c.strokeStyle = "rgba(255,255,255,.6)";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(PX(coord, zF) - 1, PY(zF));
+    c.lineTo(PX(coord, zN) - 1, PY(zN));
+    c.stroke();
+
+    if (Math.abs(coord) === 1.5) {
+      c.strokeStyle = "rgba(244,197,66,.65)";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(PX(coord, zF), PY(zF));
+      c.lineTo(PX(coord, zN), PY(zN));
+      c.stroke();
     }
+  }
+
+  const curbOffset = S.dist % 58;
+
+  for (let z = -58 + curbOffset; z < zF; z += 58) {
+    const y = PY(z);
+    const w = Math.max(2, 8 * K(z));
+
+    for (const side of [-1, 1]) {
+      const x = PX(side * 1.66, z);
+
+      c.fillStyle = Math.floor((z + curbOffset) / 58) % 2 === 0
+        ? "#f4c542"
+        : "#f4f7fa";
+
+      c.beginPath();
+      c.moveTo(x - w, y);
+      c.lineTo(x + w, y);
+      c.lineTo(x + w * 1.2, y + w * .6);
+      c.lineTo(x - w * .8, y + w * .6);
+      c.closePath();
+      c.fill();
+    }
+  }
+
+  for (const prop of streetProps) {
+    const span = 16 * 126;
+    const z = ((prop.x - S.dist * .8) % span + span) % span;
+    const depth = 900 - z;
+
+    if (depth < -20 || depth > 900) continue;
+
+    const x = PX(prop.side * 1.9, depth);
+    const y = PY(depth);
+    const scale = K(depth);
+    const h = prop.height * scale;
+
+    if (prop.type === "lamp") {
+      const poleW = Math.max(1, 3 * scale);
+
+      c.strokeStyle = "#526b82";
+      c.lineWidth = poleW;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x, y - h);
+      c.stroke();
+
+      c.strokeStyle = "#526b82";
+      c.lineWidth = Math.max(1, 2 * scale);
+      c.beginPath();
+      c.moveTo(x, y - h);
+      c.lineTo(x - prop.side * 12 * scale, y - h - 5 * scale);
+      c.stroke();
+
+      const glow = c.createRadialGradient(
+        x - prop.side * 12 * scale,
+        y - h - 5 * scale,
+        1,
+        x - prop.side * 12 * scale,
+        y - h - 5 * scale,
+        19 * scale
+      );
+
+      glow.addColorStop(0, "rgba(255,224,145,.7)");
+      glow.addColorStop(1, "rgba(255,224,145,0)");
+
+      c.fillStyle = glow;
+      c.beginPath();
+      c.arc(x - prop.side * 12 * scale, y - h - 5 * scale, 19 * scale, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#ffe4a0";
+      c.beginPath();
+      c.arc(x - prop.side * 12 * scale, y - h - 5 * scale, Math.max(1, 3 * scale), 0, Math.PI * 2);
+      c.fill();
+    } else {
+      const trunkH = h * .55;
+
+      c.fillStyle = "#76543d";
+      c.fillRect(x - 3 * scale, y - trunkH, 6 * scale, trunkH);
+
+      c.fillStyle = "#397c62";
+      c.beginPath();
+      c.arc(x, y - h * .72, 15 * scale, 0, Math.PI * 2);
+      c.arc(x - 10 * scale, y - h * .55, 11 * scale, 0, Math.PI * 2);
+      c.arc(x + 10 * scale, y - h * .55, 11 * scale, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "rgba(255,255,255,.15)";
+      c.beginPath();
+      c.arc(x - 5 * scale, y - h * .76, 5 * scale, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  const vm = Math.min(1, Math.max(0, Math.min(S.t * 1.8, 105) / 105));
+
+  if (!reduce && vm > .08) {
+    for (let i = 0; i < 12; i++) {
+      const seed = i * 977 + Math.floor(S.dist / 38) * 131;
+      const x = seed % W;
+      const y = HORIZON + (seed * 7) % (H - HORIZON);
+
+      c.strokeStyle = `rgba(255,255,255,${.05 + vm * .16})`;
+      c.lineWidth = 1 + vm;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x, y + 26 + vm * 55);
+      c.stroke();
+    }
+  }
+
+  const roadGlow = c.createLinearGradient(0, HORIZON, 0, H);
+  roadGlow.addColorStop(0, "rgba(255,255,255,.08)");
+  roadGlow.addColorStop(.55, "rgba(255,255,255,.02)");
+  roadGlow.addColorStop(1, "rgba(13,41,75,.08)");
+
+  c.fillStyle = roadGlow;
+  c.fillRect(0, HORIZON, W, H - HORIZON);
+}
     for (const coord of [-1.5, -.5, .5, 1.5]) {
       const grad = c.createLinearGradient(0, PY(zF), 0, PY(zN));
       grad.addColorStop(0, "rgba(120,145,170,.25)"); grad.addColorStop(1, "rgba(70,95,125,.75)");

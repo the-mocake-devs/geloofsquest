@@ -132,7 +132,6 @@
   }
 
   
-  let skyline = [], clouds = [];
 let skyline = [], clouds = [], cityBlocks = [], streetProps = [];
 
 function makeScenery() {
